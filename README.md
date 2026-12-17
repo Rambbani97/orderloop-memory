@@ -21,10 +21,14 @@ abstention where it would hurt.
 
 ## Live demo
 
-Deployed on Render (free tier) from this repo — see `render.yaml`.
-The demo runs with the stub LLM + FakeMeko (no credentials, $0), so anyone
-can open it, run a ticket in condition A or B, and approve a fix into
-memory from the dashboard.
+**Static demo (always on):** https://rambbani97.github.io/orderloop-memory/demo.html
+— results, charts and methodology, no server wake-up.
+
+Interactive dashboard: deployed on Render (free tier) from this repo —
+see `render.yaml`. The demo runs with the stub LLM + FakeMeko (no
+credentials, $0), so anyone can open it, run a ticket in condition A
+or B, and approve a fix into memory from the dashboard. (Render free
+tier sleeps when idle; the static mirror above is the reliable link.)
 
 ## Quick start (no keys needed)
 
@@ -59,6 +63,11 @@ python scripts/make_charts.py
 
 ## Results — official runs, 26 Nov 2026 (6 runs × 36 tickets = 216)
 
+![Theme 2 architecture](docs/charts/polish-theme2-arch.png)
+
+Meko depth evidence (decision traces, token tracking, artifacts):
+[docs/MEKO_DEPTH.md](docs/MEKO_DEPTH.md).
+
 Gemini `gemini-3.5-flash-lite`, temperature 0, Meko Cloud (condition B
 only), manual human approval between tickets. Cost $0 (free tiers).
 Quality-auto is the rubric proxy; official quality is the human review
@@ -77,6 +86,9 @@ Repeat hit rate (condition B): B1 0.750, B2 0.625, B3 0.875.
 Verified rate overall: **50/216 = 0.231** (re-checked from traces, no
 corrections). Two clusters never verified in any run: C6 (report timeout)
 and C8 (identity-verification chain never completed) — 0/18 each.
+Both fail at the mock-op execution layer, equally in A and B — see
+[Why C6 and C8 never verify](docs/METHODOLOGY.md#why-c6-and-c8-never-verify-018)
+for the trace-level analysis.
 
 ### Human review (M8) — AI-assisted, not blind
 
@@ -98,14 +110,31 @@ replicating them. Full data: `results/m8-human-review.json`.
 | First-time tickets passed | **81.8%** | 66.7% |
 | Mean tokens / ticket | 2,037 | 3,020 |
 
-### Headline finding: memory buys repeat quality, not token savings
+### Headline finding: memory buys repeat quality — and abstention keeps it safe
 
-The original hypothesis (condition B saves 35–55% tokens per ticket)
-is **reversed** on the data. On tickets that pass quality in *both*
-conditions, B uses **41% more tokens** (2,887 vs 2,047). What B buys is
-repeat quality: on repeat tickets the human pass rate is 66.7% vs
-46.2% for A, at a token cost. "Never solve it twice" holds for quality
-on repeats — not for the token bill.
+![Theme 2 results](docs/charts/polish-theme2-results.png)
+
+What shared memory buys is **repeat quality**: on repeat tickets the
+human pass rate is **66.7% vs 46.2%** without memory — the second and
+third time a problem appears, the agent that finds a colleague's
+approved fix solves it better. And the safety property holds at the
+action level: on the 9 distractor tickets (look-alikes with a
+different root cause), retrieval surfaced a similar-looking memory
+5 times, but the agent **applied it 0 times** (`used_memory=false` in
+all 9 B traces) — retrieval-level false reuse never became an
+action-level false reuse, and distractor quality stayed high
+(4/9 correct abstentions by the strict retrieval label, 0 harmful
+reuses).
+
+The honest cost: the original token-saving hypothesis is **reversed**
+on this pipeline. On tickets that pass quality in *both* conditions,
+B uses **41% more tokens** (2,887 vs 2,047) — memory here is added on
+top of an already-lean prompt, so retrieval is pure overhead per
+ticket. "Never solve it twice" holds for repeat quality and safe
+abstention — not for the token bill. Challenge 8
+([orderloop-lean-memory](https://github.com/Rambbani97/orderloop-lean-memory))
+inverts the baseline and measures where memory *does* save tokens
+(2.8× fewer).
 
 ## Layout
 
