@@ -110,3 +110,45 @@ or repeats in the same run will miss.
   mechanism.
 - **Cost is list price.** Free-tier runs cost $0; M10 is an estimate
   for the deck, not a bill.
+
+
+## Why C6 and C8 never verify (0/18)
+
+Trace-level analysis of all 216 official records (18 per cluster:
+3 tickets × 6 runs). Both clusters fail at the **mock-op execution
+layer**, not at diagnosis or memory reuse — and they fail equally in
+conditions A and B, so they cap the verified rate without biasing the
+A/B comparison.
+
+**C6 — report timeout (T-016–T-018).** The verified check is
+`report_ready`, false in 18/18. Agents diagnose the cause correctly
+(diagnosis component 24.6/30) but the fix chain never completes: the
+ops they emit (`run_report` 5×, `schedule_report` 7×,
+`activate_schedule` 3×, `send_report_now` 3×) all return `ok=false`
+in the mock world. The ground-truth fix requires the *aggregated*
+yearly-summary path (pre-aggregated data), not the raw-report ops the
+agents keep choosing — they re-run the very query that times out.
+Quality still passes on 5/18 (mean 59.3) because the rubric credits
+diagnosis and advice; verification does not. B is worse than A here
+(pass 1/9 vs 4/9): retrieved memories reinforce the raw-report
+approach instead of correcting it — a concrete case of memory
+amplifying a wrong-but-plausible procedure, reported as measured.
+
+**C8 — 2FA lockout (T-022–T-024).** Checks `twofa_reset` and
+`reenrolled` are false in 18/18. The required chain is
+identity-verification → reset request → reset → re-enrol; agents
+attempt it (verify_identity 17×, request_2fa_reset 13×, reset_2fa
+15×) but the identity step never succeeds in the mock world, so the
+chain never completes. Diagnosis is near-perfect (29.7/30) and
+quality passes 17/18 (mean 75.2) — the agents give the right
+procedure; the mock's identity gate is the binding constraint. B
+matches A (pass 9/9 vs 8/9): memory neither helps nor hurts a chain
+that fails before reuse matters.
+
+**Implication.** The headline verified rate (50/216 = 0.231) mixes
+two different failure modes: reasoning failures (clusters C1–C5, C7,
+where memory measurably helps repeats) and execution-chain failures
+(C6, C8) that no retrieval can fix. Fixing C6/C8 needs op-level
+changes (aggregated-report op selection; identity-proof arguments),
+not more memory — which is why the repeat-quality claim is stated on
+human pass rate, not on verified rate.
