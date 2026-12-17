@@ -21,6 +21,8 @@ abstention where it would hurt.
 
 ## Live demo
 
+**Demo video:** [docs/videos/demo.mp4](docs/videos/demo.mp4) — 4-minute narrated walkthrough (problem, setup, results, honest costs).
+
 **Static demo (always on):** https://rambbani97.github.io/orderloop-memory/demo.html
 — results, charts and methodology, no server wake-up.
 
